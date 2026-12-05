@@ -67,7 +67,34 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # Get question embedding
+    embedding = embed_question(question)
+    
+    # Query Chroma collection
+    collection = open_collection()
+    result = collection.query(
+        query_embeddings=[embedding],
+        n_results=TOP_K
+    )
+    
+    # Extract results (index [0] because single query)
+    ids = result['ids'][0]
+    distances = result['distances'][0]
+    metadatas = result['metadatas'][0]
+    
+    # Build passages with scores
+    passages = []
+    for rule_id, distance, metadata in zip(ids, distances, metadatas):
+        score = max(0.0, min(1.0, 1.0 - distance))
+        passages.append({
+            "rule_id": metadata["rule_id"],
+            "title": metadata["title"],
+            "text": metadata["text"],
+            "source": metadata["source"],
+            "score": score
+        })
+    
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +103,18 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # Find all rule IDs mentioned in reply
+    mentioned = RULE_ID.findall(reply)
+    
+    # Build set of IDs that were actually found
+    found_set = {p["rule_id"] for p in passages}
+    
+    # Filter and deduplicate, preserving order
+    seen = set()
+    result = []
+    for rule_id in mentioned:
+        if rule_id in found_set and rule_id not in seen:
+            result.append(rule_id)
+            seen.add(rule_id)
+    
+    return result
