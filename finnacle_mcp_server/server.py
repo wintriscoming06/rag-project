@@ -8,7 +8,6 @@ so write the description for the model: what the tool returns, and in what forma
 import csv
 import json
 import logging
-from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -55,71 +54,35 @@ def search_handbook(
 
 # Module 3a: add the get_my_expense_claims tool below this line.
 
+CLAIMS_FILE = handbook_search.PROJECT_FOLDER / "data" / "expense_claims.csv"
 
-class GetMyExpenseClaimsInput(BaseModel):
-    """Input model for get_my_expense_claims. This tool takes no inputs."""
-    pass
+
+class NoInput(BaseModel):
+    """get_my_expense_claims takes no input: the model must have no way to name an employee."""
+    model_config = {"extra": "forbid"}
 
 
 @mcp.tool()
 def get_my_expense_claims(ctx: Context) -> str:
     """Get the expense claims of the employee who is asking.
 
-    This tool takes no input. It returns only the claims submitted by the employee
-    who is using the desk, as a JSON list sorted by submission date (newest first).
-
-    Each claim has these fields:
-    - claim_id (string): the unique claim identifier, for example "EXP-0033"
-    - employee_id (string): the employee who submitted the claim, for example "E017"
-    - expense_date (string, YYYY-MM-DD): when the expense occurred, for example "2026-12-07"
-    - vendor (string): where the money was spent, for example "The Bay Leaf"
-    - category (string): the expense type, for example "client_entertainment"
-    - amount (integer): the amount in rupees, for example 4200
-    - status (string): approval status, for example "pending" or "approved"
-    - submitted_on (string, YYYY-MM-DD): when the claim was submitted, for example "2026-12-08"
-
-    Returns: a JSON list of claims. If the employee has no claims, returns an empty list [].
-
-    Example claim:
-    {
-      "claim_id": "EXP-0033",
-      "employee_id": "E017",
-      "expense_date": "2026-12-07",
-      "vendor": "The Bay Leaf",
-      "category": "client_entertainment",
-      "amount": 4200,
-      "status": "pending",
-      "submitted_on": "2026-12-08"
-    }
+    Input: none. Pass an empty object. The desk supplies who is asking; never pass an employee ID.
+    Returns: a JSON list of that employee's claims, newest expense_date first (an empty list if
+    there are none). Each claim has claim_id (for example EXP-0033), employee_id, expense_date
+    (YYYY-MM-DD), vendor, category, amount (in rupees), status (for example pending or approved),
+    decided_by, and submitted_on (YYYY-MM-DD).
     """
-    # Step 5: Read and validate the asker
     asker_id = asker_id_from(ctx)
-    if asker_id is None:
-        raise ValueError("asker_id is required to access expense claims")
     logger.info("get_my_expense_claims called by %s", asker_id)
+    if not asker_id:
+        raise ValueError("No asker in the request's _meta: the desk must send asker_id.")
+    NoInput()
 
-    # Step 6: Build the CSV file path
-    claims_file = Path(__file__).parent.parent / "data" / "expense_claims.csv"
-
-    # Step 7: Read and filter the claims
-    claims = []
-    with open(claims_file, encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            if row["employee_id"] == asker_id:
-                # Step 8: Transform the data
-                claims.append({
-                    "claim_id": row["claim_id"],
-                    "employee_id": row["employee_id"],
-                    "expense_date": row["expense_date"],
-                    "vendor": row["vendor"],
-                    "category": row["category"],
-                    "amount": int(row["amount"]),
-                    "status": row["status"],
-                    "submitted_on": row["submitted_on"],
-                })
-
-    # Step 9: Sort the claims
-    claims.sort(key=lambda c: c["submitted_on"], reverse=True)
-
-    # Step 10: Return as JSON
+    with open(CLAIMS_FILE, encoding="utf-8", newline="") as f:
+        claims = [
+            {**row, "amount": float(row["amount"])}
+            for row in csv.DictReader(f)
+            if row["employee_id"] == asker_id
+        ]
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
     return json.dumps(claims, ensure_ascii=False)
