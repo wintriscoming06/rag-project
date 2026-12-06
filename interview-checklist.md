@@ -37,11 +37,10 @@ For each question, write two or three sentences in your own words, with one real
 
 1.so basically it is a chatbot which uses a handbook which has the  predifined rules and we can ask question and answers related to that only 
 2.The rule ID quoted from the search , the code that removes a made-up rule ID and your evals 
-
-3.the employee can only take its own data and cannot ask the agent for someone else's data using their ids . this may create a case of prompt injection .
+3.the employee can only take its own data and cannot ask the agent for someone else's data using their ids . this may create a case of prompt injection . the AI agent is not allowed to make financial approval decisions. Gemini is only responsible for reading and extracting information from receipt images.
 4.whenever the api is limited we keep on trying exponential for three tries so if the first try is at 5 sec the next try is at 10 sec and the final try comes at 15 sec and then  we report an error . or else the system would stop indefinitely until a resolution is found.
 5.only data from the handbook goes to the ai model and the api keys from .env 
-6.vector databse used for storing similar concept together
-7.  The tokens and seconds under a reply the cost . the cost depends on number of changes and amount of time taken for that command and number of tokens required for the reply
+6.vector databse used for storing similar concept together,tims model .
+7.  The tokens and seconds under a reply the cost . the cost depends on number of changes and amount of time taken for that command and number of tokens required for the reply.after 4 calls to the different tools we stop .
 8.it is a ai chatbot which works using rag . it uses a vector database where similar data values are stored in a vector . we use mcp to connect it over a server and a handbook is used to 
 define certain rules based on which the models knowledge base works .
