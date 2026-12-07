@@ -136,12 +136,15 @@ FinnacleDesk addresses these challenges with an AI-powered system that:
 
 ## 🏗️ System Architecture
 
+> **📊 Detailed Diagrams**: See [docs/architecture-diagrams.md](docs/architecture-diagrams.md) for all six architecture diagrams with complete Mermaid source code.
+
 ### High-Level Architecture
 
 ```mermaid
-graph TB
-    subgraph "Frontend"
-        UI[Web Chat Interface<br/>HTML/CSS/JS]
+flowchart TD
+    subgraph "Client Layer"
+        USER[Employee]
+        BROWSER[Web Browser<br/>ui/index.html]
     end
     
     subgraph "FastAPI Server"
